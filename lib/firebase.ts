@@ -3,10 +3,6 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebas
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
 import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
-/**
- * FIREBASE CONFIGURATION:
- * This configuration connects the application to your Firebase project.
- */
 const firebaseConfig = {
   apiKey: "AIzaSyDoDvdw7siPbNouJj_z1LLefFKeku5ZYYQ",
   authDomain: "coptic-bible-4dd90.firebaseapp.com",
