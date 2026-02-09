@@ -6,14 +6,13 @@ import BibleReader from './components/BibleReader';
 import Bookmarks from './components/Bookmarks';
 import Synaxarium from './components/Synaxarium';
 import VerseOfTheDay from './components/VerseOfTheDay';
-import AccountView from './components/AccountView';
 import ThemeSelector from './components/ThemeSelector';
 import { THEMES } from './constants';
 import { Language } from './types';
 
 const AppContent: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [activeView, setActiveView] = useState<'reader' | 'bookmarks' | 'synaxarium' | 'insights' | 'account'>('reader');
+  const [activeView, setActiveView] = useState<'reader' | 'bookmarks' | 'synaxarium' | 'insights' | 'themes'>('reader');
   const { theme, language } = useBible();
   const styles = THEMES[theme];
   const isRtl = language === Language.ARABIC;
@@ -24,7 +23,7 @@ const AppContent: React.FC = () => {
       case 'bookmarks': return <Bookmarks />;
       case 'synaxarium': return <Synaxarium />;
       case 'insights': return <VerseOfTheDay />;
-      case 'account': return <AccountView />;
+      case 'themes': return <ThemeSelector />;
       default: return <BibleReader />;
     }
   };
@@ -58,13 +57,6 @@ const AppContent: React.FC = () => {
         <div className="flex-1 overflow-y-auto">
           {renderView()}
         </div>
-
-        {/* Global Settings Trigger */}
-        {activeView !== 'reader' && activeView !== 'account' && (
-          <div className="max-w-4xl mx-auto w-full p-6 mt-12 mb-12 border-t opacity-50">
-            <ThemeSelector />
-          </div>
-        )}
       </div>
     </div>
   );

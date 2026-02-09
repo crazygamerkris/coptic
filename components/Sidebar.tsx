@@ -10,8 +10,8 @@ import AuthModal from './AuthModal';
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
-  activeView: 'reader' | 'bookmarks' | 'synaxarium' | 'insights';
-  setActiveView: (view: 'reader' | 'bookmarks' | 'synaxarium' | 'insights') => void;
+  activeView: 'reader' | 'bookmarks' | 'synaxarium' | 'insights' | 'themes';
+  setActiveView: (view: 'reader' | 'bookmarks' | 'synaxarium' | 'insights' | 'themes') => void;
 }
 
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, activeView, setActiveView }) => {
@@ -54,6 +54,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, activeView, setActiv
   const handleChapterClick = (bookId: string, chapter: number) => {
     setSelectedBook(bookId);
     setSelectedChapter(chapter);
+    setActiveView('reader');
     if (window.innerWidth < 768) {
       onClose();
     }
@@ -128,6 +129,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, activeView, setActiv
               { id: 'bookmarks', icon: '🔖', label: 'bookmarks' },
               { id: 'synaxarium', icon: '⛪', label: 'synaxarium' },
               { id: 'insights', icon: '✨', label: 'insights' },
+              { id: 'themes', icon: '🎨', label: 'themes' },
             ].map(link => (
               <button
                 key={link.id}
@@ -193,15 +195,9 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, activeView, setActiv
             )}
           </nav>
 
-          {/* Settings Section (at bottom) */}
-          <div className={`p-4 border-t ${styles.border}`}>
-             <button
-               onClick={() => { setActiveView('reader'); if(window.innerWidth < 768) onClose(); }}
-               className={`w-full flex items-center justify-between p-3 text-xs rounded-xl hover:bg-black/5 transition-colors ${styles.muted}`}
-             >
-               <span className="font-medium tracking-wider uppercase opacity-60">{t('settings')}</span>
-               <span className="text-base">⚙️</span>
-             </button>
+          {/* Bottom Branding */}
+          <div className={`p-4 border-t ${styles.border} text-center opacity-30`}>
+             <p className="text-[10px] font-bold uppercase tracking-widest">{t('appName')}</p>
           </div>
         </div>
       </aside>
