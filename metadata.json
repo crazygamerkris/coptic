@@ -1,6 +1,12 @@
-
 {
   "name": "Coptic Bible Study Companion",
-  "description": "A modern, focused, and feature-rich Bible study tool for Coptic Orthodox Christians, featuring English/Arabic translations, progress tracking, and a Synaxarium calendar.",
+  "description": "A modern, focused, and feature-rich Bible study tool for Coptic Orthodox Christians, featuring English/Arabic translations and a Synaxarium calendar.",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
   "requestFramePermissions": []
 }
