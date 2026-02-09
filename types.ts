@@ -7,7 +7,20 @@ export enum Language {
 export enum Theme {
   LIGHT_BLUE = 'light-blue',
   DARK_BLUE = 'dark-blue',
-  BLACK_GOLD = 'black-gold'
+  BLACK_GOLD = 'black-gold',
+  PARCHMENT = 'parchment',
+  MONASTERY = 'monastery',
+  CRIMSON = 'crimson',
+  MIDNIGHT = 'midnight'
+}
+
+export interface UserProfile {
+  uid: string;
+  email: string | null;
+  selectedBook: string;
+  selectedChapter: number;
+  completedChapters: string[];
+  lastSync: number;
 }
 
 export interface Verse {

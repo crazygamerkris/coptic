@@ -101,5 +101,41 @@ export const THEMES = {
     border: 'border-amber-900/30',
     accent: 'bg-amber-900/20',
     muted: 'text-amber-200/50'
+  },
+  [Theme.PARCHMENT]: {
+    bg: 'bg-[#f4ead5]',
+    text: 'text-[#2b2518]',
+    primary: 'orange-900',
+    secondary: 'bg-[#fcf5e5]',
+    border: 'border-[#d4c5a0]',
+    accent: 'bg-[#e7d8b5]',
+    muted: 'text-[#6d5e41]'
+  },
+  [Theme.MONASTERY]: {
+    bg: 'bg-stone-200',
+    text: 'text-stone-800',
+    primary: 'stone-600',
+    secondary: 'bg-stone-100',
+    border: 'border-stone-300',
+    accent: 'bg-stone-300/50',
+    muted: 'text-stone-500'
+  },
+  [Theme.CRIMSON]: {
+    bg: 'bg-red-950',
+    text: 'text-red-50',
+    primary: 'amber-400',
+    secondary: 'bg-[#2d0a0a]',
+    border: 'border-red-900/40',
+    accent: 'bg-red-900/20',
+    muted: 'text-red-300/60'
+  },
+  [Theme.MIDNIGHT]: {
+    bg: 'bg-black',
+    text: 'text-slate-300',
+    primary: 'indigo-500',
+    secondary: 'bg-zinc-950',
+    border: 'border-zinc-800',
+    accent: 'bg-indigo-950/30',
+    muted: 'text-zinc-500'
   }
 };
