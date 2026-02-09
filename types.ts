@@ -10,15 +10,6 @@ export enum Theme {
   BLACK_GOLD = 'black-gold'
 }
 
-export interface UserProfile {
-  uid: string;
-  email: string | null;
-  selectedBook: string;
-  selectedChapter: number;
-  completedChapters: string[];
-  lastSync: number;
-}
-
 export interface Verse {
   book_id: string;
   book_name: string;

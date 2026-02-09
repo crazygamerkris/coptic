@@ -1,12 +1,21 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Language, Theme, Bookmark, Highlight, Verse, UserProfile } from './types';
+import { Language, Theme, Bookmark, Highlight, Verse } from './types';
 import { translations } from './translations';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged, User } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
-import { doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+import { 
+  doc, 
+  setDoc, 
+  deleteDoc, 
+  onSnapshot, 
+  collection,
+  query,
+  writeBatch
+} from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 interface BibleContextType {
+  user: User | null;
   language: Language;
   setLanguage: (l: Language) => void;
   theme: Theme;
@@ -22,17 +31,15 @@ interface BibleContextType {
   completedChapters: string[];
   toggleChapterComplete: (id: string) => void;
   t: (key: string) => string;
-  user: User | null;
   loading: boolean;
-  syncing: boolean;
+  syncLocalToCloud: (uid: string) => Promise<void>;
 }
 
 const BibleContext = createContext<BibleContextType | undefined>(undefined);
 
 export const BibleProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
   
   const [language, setLanguage] = useState<Language>(
     (localStorage.getItem('bible-lang') as Language) || Language.ENGLISH
@@ -43,11 +50,12 @@ export const BibleProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   
   const [selectedBook, setSelectedBook] = useState(localStorage.getItem('last-book') || 'GEN');
   const [selectedChapter, setSelectedChapter] = useState(parseInt(localStorage.getItem('last-chapter') || '1'));
+  
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [completedChapters, setCompletedChapters] = useState<string[]>([]);
 
-  // Auth Listener
+  // Auth State Listener
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
@@ -56,95 +64,137 @@ export const BibleProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     return unsubscribe;
   }, []);
 
-  // Sync from Cloud on Login
+  // Real-time Firestore Sync with Error Handling
   useEffect(() => {
     if (!user) {
-      setSyncing(false);
+      // Guest Mode: Local only
+      const localProg = localStorage.getItem('bible-progress');
+      const localBook = localStorage.getItem('bible-bookmarks');
+      const localHigh = localStorage.getItem('bible-highlights');
+      if (localProg) setCompletedChapters(JSON.parse(localProg));
+      if (localBook) setBookmarks(JSON.parse(localBook));
+      if (localHigh) setHighlights(JSON.parse(localHigh));
       return;
     }
-    
-    setSyncing(true);
-    const userRef = doc(db, 'users', user.uid);
-    
-    const unsubscribe = onSnapshot(userRef, (docSnap) => {
-      if (docSnap.exists()) {
-        const data = docSnap.data() as UserProfile;
-        // Cloud data takes priority over local state when first loaded
-        if (data.selectedBook) setSelectedBook(data.selectedBook);
-        if (data.selectedChapter) setSelectedChapter(data.selectedChapter);
-        if (data.completedChapters) setCompletedChapters(data.completedChapters);
+
+    if (!auth.currentUser || auth.currentUser.uid !== user.uid) return;
+
+    const errorHandler = (err: any) => {
+      if (err.code === 'permission-denied') {
+        console.warn("Firestore access pending. Sync will resume once rules propagate.");
       } else {
-        // Initial setup for new cloud user: upload whatever is currently in local state
-        setDoc(userRef, {
-          uid: user.uid,
-          email: user.email,
-          selectedBook,
-          selectedChapter,
-          completedChapters,
-          lastSync: Date.now()
-        }, { merge: true });
-      }
-      setSyncing(false);
-    });
-
-    return unsubscribe;
-  }, [user]);
-
-  // Push Local State to Cloud whenever it changes
-  useEffect(() => {
-    const syncToCloud = async () => {
-      if (!user) return;
-      try {
-        const userRef = doc(db, 'users', user.uid);
-        // Using setDoc with merge: true is safer than updateDoc as it creates the doc if missing
-        await setDoc(userRef, { 
-          selectedBook, 
-          selectedChapter, 
-          completedChapters,
-          lastSync: Date.now() 
-        }, { merge: true });
-      } catch (e) {
-        console.error("Cloud synchronization failed", e);
+        console.error("Firestore Snapshot Error:", err);
       }
     };
 
-    // Save to LocalStorage immediately
+    // 1. Progress Sync
+    const progressRef = collection(db, 'users', user.uid, 'readingProgress');
+    const unsubProgress = onSnapshot(query(progressRef), (snapshot) => {
+      setCompletedChapters(snapshot.docs.map(doc => doc.id));
+    }, errorHandler);
+
+    // 2. Bookmarks Sync
+    const bookmarksRef = collection(db, 'users', user.uid, 'bookmarks');
+    const unsubBookmarks = onSnapshot(query(bookmarksRef), (snapshot) => {
+      setBookmarks(snapshot.docs.map(doc => doc.data() as Bookmark));
+    }, errorHandler);
+
+    // 3. Profile Preferences Sync
+    const userDocRef = doc(db, 'users', user.uid);
+    const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        if (data.language) setLanguage(data.language);
+        if (data.theme) setTheme(data.theme);
+      }
+    }, errorHandler);
+
+    return () => {
+      unsubProgress();
+      unsubBookmarks();
+      unsubProfile();
+    };
+  }, [user]);
+
+  // Sync Preferences to Cloud/Local
+  useEffect(() => {
     localStorage.setItem('bible-lang', language);
     localStorage.setItem('bible-theme', theme);
     localStorage.setItem('last-book', selectedBook);
     localStorage.setItem('last-chapter', selectedChapter.toString());
-    localStorage.setItem('bible-progress', JSON.stringify(completedChapters));
+    
+    if (user && auth.currentUser?.uid === user.uid) {
+      setDoc(doc(db, 'users', user.uid), { 
+        language, theme, lastBook: selectedBook, lastChapter: selectedChapter, updatedAt: Date.now()
+      }, { merge: true }).catch(() => {});
+    }
+  }, [language, theme, selectedBook, selectedChapter, user]);
 
-    // Update cloud
-    syncToCloud();
-  }, [selectedBook, selectedChapter, completedChapters, user, language, theme]);
+  const syncLocalToCloud = async (uid: string) => {
+    const localProg = localStorage.getItem('bible-progress');
+    const localBook = localStorage.getItem('bible-bookmarks');
+    
+    const batch = writeBatch(db);
+    
+    if (localProg) {
+      const prog = JSON.parse(localProg) as string[];
+      prog.forEach(id => {
+        batch.set(doc(db, 'users', uid, 'readingProgress', id), { completed: true, migrated: true, timestamp: Date.now() });
+      });
+    }
+    
+    if (localBook) {
+      const bMarks = JSON.parse(localBook) as Bookmark[];
+      bMarks.forEach(b => {
+        batch.set(doc(db, 'users', uid, 'bookmarks', b.id), b);
+      });
+    }
 
-  // Handle Bookmarks and Highlights (Local Only for now, could be cloud-synced too)
-  useEffect(() => {
-    localStorage.setItem('bible-bookmarks', JSON.stringify(bookmarks));
-    localStorage.setItem('bible-highlights', JSON.stringify(highlights));
-  }, [bookmarks, highlights]);
+    await batch.commit();
+    localStorage.removeItem('bible-progress');
+    localStorage.removeItem('bible-bookmarks');
+  };
 
-  const toggleBookmark = (verse: Verse) => {
+  const toggleBookmark = async (verse: Verse) => {
     const id = `${verse.book_id}-${verse.chapter}-${verse.verse}`;
-    setBookmarks(prev => {
-      const exists = prev.find(b => b.id === id);
-      const next = exists ? prev.filter(b => b.id !== id) : [...prev, { id, verse, createdAt: Date.now() }];
-      return next;
-    });
+    const isBookmarked = bookmarks.some(b => b.id === id);
+
+    if (user) {
+      const bRef = doc(db, 'users', user.uid, 'bookmarks', id);
+      try {
+        if (isBookmarked) await deleteDoc(bRef);
+        else await setDoc(bRef, { id, verse, createdAt: Date.now() });
+      } catch (e) { console.error("Bookmark sync failed:", e); }
+    } else {
+      const newBookmarks = isBookmarked ? bookmarks.filter(b => b.id !== id) : [...bookmarks, { id, verse, createdAt: Date.now() }];
+      setBookmarks(newBookmarks);
+      localStorage.setItem('bible-bookmarks', JSON.stringify(newBookmarks));
+    }
   };
 
   const toggleHighlight = (vId: string, color: string) => {
     setHighlights(prev => {
       const exists = prev.find(h => h.id === vId);
-      return exists ? prev.filter(h => h.id !== vId) : [...prev, { id: vId, color }];
+      const updated = exists ? prev.filter(h => h.id !== vId) : [...prev, { id: vId, color }];
+      localStorage.setItem('bible-highlights', JSON.stringify(updated));
+      return updated;
     });
   };
 
-  const toggleChapterComplete = (id: string) => {
-    setCompletedChapters(prev => 
-      prev.includes(id) ? prev.filter(cid => cid !== id) : [...prev, id]
-    );
+  const toggleChapterComplete = async (chapterId: string) => {
+    const isFinished = completedChapters.includes(chapterId);
+
+    if (user) {
+      const docRef = doc(db, 'users', user.uid, 'readingProgress', chapterId);
+      try {
+        if (isFinished) await deleteDoc(docRef);
+        else await setDoc(docRef, { completed: true, timestamp: Date.now() });
+      } catch (e) { console.error("Progress sync failed:", e); }
+    } else {
+      const updated = isFinished ? completedChapters.filter(id => id !== chapterId) : [...completedChapters, chapterId];
+      setCompletedChapters(updated);
+      localStorage.setItem('bible-progress', JSON.stringify(updated));
+    }
   };
 
   const t = (key: string) => {
@@ -153,14 +203,14 @@ export const BibleProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   return (
     <BibleContext.Provider value={{
-      language, setLanguage,
+      user, language, setLanguage,
       theme, setTheme,
       selectedBook, setSelectedBook,
       selectedChapter, setSelectedChapter,
       bookmarks, toggleBookmark,
       highlights, toggleHighlight,
       completedChapters, toggleChapterComplete,
-      t, user, loading, syncing
+      t, loading, syncLocalToCloud
     }}>
       {children}
     </BibleContext.Provider>

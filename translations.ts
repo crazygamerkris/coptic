@@ -6,6 +6,7 @@ export const translations = {
     bookmarks: 'Bookmarks',
     synaxarium: 'Synaxarium & Calendar',
     insights: 'Daily Insights',
+    myJourney: 'My Journey',
     settings: 'Settings',
     language: 'Language',
     theme: 'App Theme',
@@ -29,8 +30,19 @@ export const translations = {
     email: 'Email Address',
     password: 'Password',
     createAccount: 'Create Account',
-    syncing: 'Syncing with cloud...',
-    welcome: 'Welcome back'
+    welcome: 'Welcome',
+    joinBenefits: 'Join the Companion',
+    joinSub: 'Create an account to preserve your spiritual progress across all your devices.',
+    syncBenefit: 'Real-time Cloud Sync',
+    syncDesc: 'Your reading progress and settings follow you on every device.',
+    progressBenefit: 'Journey Tracking',
+    progressDesc: 'See how much of the Holy Scripture you have explored.',
+    bookmarksBenefit: 'Eternal Bookmarks',
+    bookmarksDesc: 'Never lose your favorite verses again.',
+    memberSince: 'Member Since',
+    stats: 'Spiritual Stats',
+    totalFinished: 'Chapters Finished',
+    totalBookmarks: 'Saved Verses'
   },
   ar: {
     appName: 'رفيق الكتاب المقدس القبطي',
@@ -38,6 +50,7 @@ export const translations = {
     bookmarks: 'الإشارات المرجعية',
     synaxarium: 'السنكسار والتقويم',
     insights: 'رؤى يومية',
+    myJourney: 'رحلتي',
     settings: 'الإعدادات',
     language: 'اللغة',
     theme: 'سمة التطبيق',
@@ -61,7 +74,18 @@ export const translations = {
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
     createAccount: 'إنشاء حساب',
-    syncing: 'جار المزامنة...',
-    welcome: 'مرحباً بك مجدداً'
+    welcome: 'مرحباً بك',
+    joinBenefits: 'انضم إلى الرفيق',
+    joinSub: 'أنشئ حساباً للحفاظ على تقدمك الروحي عبر جميع أجهزتك.',
+    syncBenefit: 'مزامنة سحابية فورية',
+    syncDesc: 'يتبعك تقدمك في القراءة وإعداداتك على كل جهاز.',
+    progressBenefit: 'تتبع الرحلة',
+    progressDesc: 'شاهد مقدار ما استكشفته من الكتاب المقدس.',
+    bookmarksBenefit: 'إشارات مرجعية أبدية',
+    bookmarksDesc: 'لا تفقد آياتك المفضلة مرة أخرى.',
+    memberSince: 'عضو منذ',
+    stats: 'إحصائيات روحية',
+    totalFinished: 'الأصحاحات المنجزة',
+    totalBookmarks: 'الآيات المحفوظة'
   }
 };

@@ -4,18 +4,17 @@ import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth
 import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 /**
- * For Vercel Deployment:
- * Set these environment variables in your Vercel Project Settings.
- * For local development, you can replace these strings with your actual Firebase config values
- * found in the Firebase Console (Project Settings > General > Your apps).
+ * FIREBASE CONFIGURATION:
+ * This configuration connects the application to your Firebase project.
  */
 const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "YOUR_ACTUAL_API_KEY",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "coptic-bible-companion.firebaseapp.com",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "coptic-bible-companion",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET || "coptic-bible-companion.appspot.com",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID || "123456789",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID || "1:123456789:web:abcdef"
+  apiKey: "AIzaSyDoDvdw7siPbNouJj_z1LLefFKeku5ZYYQ",
+  authDomain: "coptic-bible-4dd90.firebaseapp.com",
+  projectId: "coptic-bible-4dd90",
+  storageBucket: "coptic-bible-4dd90.firebasestorage.app",
+  messagingSenderId: "384242728166",
+  appId: "1:384242728166:web:7f71ce465d78ac119b4f27",
+  measurementId: "G-JJDG07FCK7"
 };
 
 const app = initializeApp(firebaseConfig);

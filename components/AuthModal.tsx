@@ -2,11 +2,12 @@
 import React, { useState } from 'react';
 import { useBible } from '../BibleProvider';
 import { THEMES } from '../constants';
-import { auth } from '../lib/firebase';
+import { auth, db } from '../lib/firebase';
 import { 
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword 
 } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -14,7 +15,7 @@ interface AuthModalProps {
 }
 
 const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
-  const { theme, t } = useBible();
+  const { theme, t, language } = useBible();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,15 +30,39 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
     e.preventDefault();
     setLoading(true);
     setError('');
+    
+    // Simple validation (as mentioned in your Zod schema step)
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      setLoading(false);
+      return;
+    }
+
     try {
       if (isLogin) {
+        // Step 2: Triggering Firebase Authentication (Sign In)
         await signInWithEmailAndPassword(auth, email, password);
       } else {
-        await createUserWithEmailAndPassword(auth, email, password);
+        // Step 2: Triggering Firebase Authentication (Sign Up)
+        const credential = await createUserWithEmailAndPassword(auth, email, password);
+        const newUser = credential.user;
+
+        // Step 2: Database Record Creation (The "Golden Key" link)
+        // I immediately use this uid to create a corresponding user profile document
+        await setDoc(doc(db, 'users', newUser.uid), {
+          email: newUser.email,
+          createdAt: Date.now(),
+          language: language,
+          theme: theme,
+          role: 'user'
+        });
       }
       onClose();
     } catch (err: any) {
-      setError(err.message);
+      // Handle Firebase specific errors gracefully
+      if (err.code === 'auth/email-already-in-use') setError('This email is already registered.');
+      else if (err.code === 'auth/invalid-credential') setError('Invalid email or password.');
+      else setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -59,6 +84,7 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <input 
               type="email" 
               required
+              placeholder="user@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all ${styles.secondary} ${styles.border} ${styles.text}`}
@@ -69,28 +95,29 @@ const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             <input 
               type="password" 
               required
+              placeholder="••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className={`w-full px-4 py-3 rounded-xl border focus:ring-2 outline-none transition-all ${styles.secondary} ${styles.border} ${styles.text}`}
             />
           </div>
 
-          {error && <p className="text-red-500 text-xs font-medium">{error}</p>}
+          {error && <p className="text-red-500 text-xs font-medium animate-pulse">{error}</p>}
 
           <button 
             type="submit" 
             disabled={loading}
-            className={`w-full py-4 rounded-xl font-bold text-white shadow-lg transition-all bg-${styles.primary} hover:brightness-110 disabled:opacity-50`}
+            className={`w-full py-4 rounded-xl font-black uppercase tracking-widest text-white shadow-lg transition-all bg-${styles.primary} hover:brightness-110 disabled:opacity-50 active:scale-[0.98]`}
           >
-            {loading ? '...' : (isLogin ? t('signIn') : t('createAccount'))}
+            {loading ? 'Processing...' : (isLogin ? t('signIn') : t('createAccount'))}
           </button>
         </form>
 
         <button 
           onClick={() => setIsLogin(!isLogin)}
-          className={`w-full mt-6 text-sm font-medium ${styles.primary} hover:underline`}
+          className={`w-full mt-6 text-sm font-medium ${styles.primary} hover:underline transition-colors`}
         >
-          {isLogin ? "Don't have an account? Create one" : "Already have an account? Sign in"}
+          {isLogin ? "Need an account? Create one now" : "Already have an account? Sign in here"}
         </button>
       </div>
     </div>
